@@ -52,3 +52,8 @@
 # Sold-out markers
 
 - [x] Show a clear "Sold out" pill on every product card whose outfit has no buyable size, next to the price area.
+
+# Shopify checkout redirect
+
+- [x] Use only Shopify's absolute HTTPS `checkoutUrl`; remove local checkout fallbacks and preserve the cart payload unchanged.
+- [ ] Store owner: configure a separate Shopify-hosted checkout subdomain. Shopify currently returns `www.houseofairaa.in/cart/c/...`, which points to this app and returns 404.

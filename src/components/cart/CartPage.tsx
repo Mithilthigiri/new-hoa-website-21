@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { ShoppingBag } from "lucide-react";
 import { formatPrice } from "@/components/home/products-data";
+import { getShopifyCheckoutUrl } from "@/lib/shopify-checkout";
 import { useCart } from "./useCart";
 
 const FREE_SHIPPING_THRESHOLD = 2999;
@@ -9,6 +10,7 @@ export function CartPage() {
   const { items, subtotal, checkoutUrl, removeItem, updateQuantity } = useCart();
   const totalItems = items.reduce((sum, it) => sum + it.quantity, 0);
   const currency = items[0]?.currency ?? "INR";
+  const shopifyCheckoutUrl = getShopifyCheckoutUrl(checkoutUrl);
 
   return (
     <div className="min-h-screen bg-[#F5EFE0] px-[var(--page-gutter)] py-16">
@@ -147,12 +149,18 @@ export function CartPage() {
                 </div>
 
                 <a
-                  href={checkoutUrl ?? "/checkout"}
-                  target={checkoutUrl ? "_blank" : "_self"}
-                  rel="noopener noreferrer"
-                  className="font-sans mt-7 flex h-[52px] w-full items-center justify-center bg-[#2C1810] text-center text-[0.6875rem] uppercase tracking-[0.15em] text-[#FAF6EE] transition-colors duration-200 hover:bg-[#1A0F0A]"
+                  href={shopifyCheckoutUrl ?? undefined}
+                  target="_self"
+                  rel="external"
+                  aria-disabled={!shopifyCheckoutUrl}
+                  onClick={(event) => {
+                    if (!shopifyCheckoutUrl) event.preventDefault();
+                  }}
+                  className={`font-sans mt-7 flex h-[52px] w-full items-center justify-center bg-[#2C1810] text-center text-[0.6875rem] uppercase tracking-[0.15em] text-[#FAF6EE] transition-colors duration-200 hover:bg-[#1A0F0A] ${
+                    shopifyCheckoutUrl ? "" : "cursor-wait opacity-60"
+                  }`}
                 >
-                  Proceed to Checkout
+                  {shopifyCheckoutUrl ? "Proceed to Checkout" : "Preparing Secure Checkout…"}
                 </a>
 
                 <p className="font-sans mt-3 text-center text-[0.5625rem] text-[#7A6855]">

@@ -15,6 +15,7 @@ import {
   UPDATE_CART_QUANTITY,
 } from "@/lib/shopify-queries";
 import { extractCartLineIds, parseCartLineIds, type ShopifyCart } from "@/lib/shopify-cart-lines";
+import { getShopifyCheckoutUrl } from "@/lib/shopify-checkout";
 
 export type CartItem = {
   id: string;
@@ -91,7 +92,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setItems(readStoredCart());
     try {
       const storedCartId = window.localStorage.getItem(SHOPIFY_CART_KEY);
-      const storedCheckoutUrl = window.localStorage.getItem(SHOPIFY_CHECKOUT_KEY);
+      const storedCheckoutUrl = getShopifyCheckoutUrl(
+        window.localStorage.getItem(SHOPIFY_CHECKOUT_KEY),
+      );
       if (storedCartId) {
         shopifyCartIdRef.current = storedCartId;
         setShopifyCartId(storedCartId);
@@ -137,10 +140,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
       }
     }
 
-    if (typeof cart.checkoutUrl === "string" && cart.checkoutUrl) {
-      setCheckoutUrl(cart.checkoutUrl);
+    const shopifyCheckoutUrl = getShopifyCheckoutUrl(cart.checkoutUrl);
+    if (shopifyCheckoutUrl) {
+      setCheckoutUrl(shopifyCheckoutUrl);
       try {
-        window.localStorage.setItem(SHOPIFY_CHECKOUT_KEY, cart.checkoutUrl);
+        window.localStorage.setItem(SHOPIFY_CHECKOUT_KEY, shopifyCheckoutUrl);
       } catch {
         /* storage unavailable */
       }

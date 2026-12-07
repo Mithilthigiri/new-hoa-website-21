@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { ShoppingBag, X } from "lucide-react";
 import { useEffect } from "react";
 import { formatPrice } from "@/components/home/products-data";
+import { getShopifyCheckoutUrl } from "@/lib/shopify-checkout";
 import { useCart } from "./useCart";
 
 export function CartDrawer() {
@@ -17,6 +18,7 @@ export function CartDrawer() {
   }, [isOpen, closeCart]);
 
   const currency = items[0]?.currency ?? "INR";
+  const shopifyCheckoutUrl = getShopifyCheckoutUrl(checkoutUrl);
 
   return (
     <>
@@ -145,16 +147,22 @@ export function CartDrawer() {
               Shipping calculated at checkout
             </p>
             <a
-              href={checkoutUrl ?? "/checkout"}
-              target={checkoutUrl ? "_blank" : "_self"}
-              rel="noopener noreferrer"
-              onClick={() => {
-                if (!checkoutUrl) return;
+              href={shopifyCheckoutUrl ?? undefined}
+              target="_self"
+              rel="external"
+              aria-disabled={!shopifyCheckoutUrl}
+              onClick={(event) => {
+                if (!shopifyCheckoutUrl) {
+                  event.preventDefault();
+                  return;
+                }
                 closeCart();
               }}
-              className="font-sans mt-5 flex h-[52px] w-full items-center justify-center rounded-none bg-[#2C1810] text-[0.6875rem] uppercase tracking-[0.15em] text-[#FAF6EE] transition-colors duration-200 hover:bg-[#1A0F0A]"
+              className={`font-sans mt-5 flex h-[52px] w-full items-center justify-center rounded-none bg-[#2C1810] text-[0.6875rem] uppercase tracking-[0.15em] text-[#FAF6EE] transition-colors duration-200 hover:bg-[#1A0F0A] ${
+                shopifyCheckoutUrl ? "" : "cursor-wait opacity-60"
+              }`}
             >
-              Proceed to Checkout
+              {shopifyCheckoutUrl ? "Proceed to Checkout" : "Preparing Secure Checkout…"}
             </a>
             <button
               type="button"
