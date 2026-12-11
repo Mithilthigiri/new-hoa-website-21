@@ -6,7 +6,7 @@ import { getShopifyCheckoutUrl } from "@/lib/shopify-checkout";
 import { useCart } from "./useCart";
 
 export function CartDrawer() {
-  const { items, isOpen, subtotal, checkoutUrl, closeCart, removeItem, updateQuantity } = useCart();
+  const { items, isOpen, subtotal, pricesConfirmed, checkoutUrl, closeCart, removeItem, updateQuantity } = useCart();
 
   useEffect(() => {
     if (!isOpen) return;
@@ -94,7 +94,7 @@ export function CartDrawer() {
                       Size {item.size}
                     </p>
                     <p className="font-editorial mt-1 text-sm italic text-[#1A0F0A]">
-                      {formatPrice(item.price, item.currency)}
+                      {!pricesConfirmed ? "Updating price…" : item.unavailable ? "No longer available" : formatPrice(item.price, item.currency)}
                     </p>
 
                     <div className="mt-[10px] flex items-center gap-3">
@@ -140,7 +140,7 @@ export function CartDrawer() {
                 Subtotal
               </span>
               <span className="font-editorial text-base italic text-[#1A0F0A]">
-                {formatPrice(subtotal, currency)}
+                {pricesConfirmed ? formatPrice(subtotal, currency) : "Updating…"}
               </span>
             </div>
             <p className="font-sans mt-1.5 text-[0.5625rem] text-[#7A6855]/70">

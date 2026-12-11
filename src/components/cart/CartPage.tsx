@@ -7,7 +7,7 @@ import { useCart } from "./useCart";
 const FREE_SHIPPING_THRESHOLD = 2999;
 
 export function CartPage() {
-  const { items, subtotal, checkoutUrl, removeItem, updateQuantity } = useCart();
+  const { items, subtotal, pricesConfirmed, checkoutUrl, removeItem, updateQuantity } = useCart();
   const totalItems = items.reduce((sum, it) => sum + it.quantity, 0);
   const currency = items[0]?.currency ?? "INR";
   const shopifyCheckoutUrl = getShopifyCheckoutUrl(checkoutUrl);
@@ -69,7 +69,7 @@ export function CartPage() {
                           Size {item.size}
                         </p>
                         <p className="font-editorial mt-1.5 text-base italic text-[#1A0F0A]">
-                          {formatPrice(item.price, item.currency)}
+                          {!pricesConfirmed ? "Updating price…" : item.unavailable ? "No longer available" : formatPrice(item.price, item.currency)}
                         </p>
                       </div>
 
@@ -125,7 +125,7 @@ export function CartPage() {
                   <div className="flex items-baseline justify-between">
                     <span className="font-sans text-[0.6875rem] text-[#1A0F0A]">Subtotal</span>
                     <span className="font-editorial text-base italic text-[#1A0F0A]">
-                      {formatPrice(subtotal, currency)}
+                      {pricesConfirmed ? formatPrice(subtotal, currency) : "Updating…"}
                     </span>
                   </div>
 
@@ -144,7 +144,7 @@ export function CartPage() {
                     Total
                   </span>
                   <span className="font-sans text-[0.8125rem] font-semibold text-[#1A0F0A]">
-                    {formatPrice(subtotal, currency)}
+                    {pricesConfirmed ? formatPrice(subtotal, currency) : "Updating…"}
                   </span>
                 </div>
 

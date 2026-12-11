@@ -16,6 +16,12 @@ import {
 } from "@/lib/shopify-queries";
 import { extractCartLineIds, parseCartLineIds, type ShopifyCart } from "@/lib/shopify-cart-lines";
 import { getShopifyCheckoutUrl } from "@/lib/shopify-checkout";
+import {
+  applyLiveVariantPrices,
+  cartSubtotal,
+  GET_VARIANT_PRICES,
+  type LiveVariant,
+} from "@/lib/shopify-cart-prices";
 
 export type CartItem = {
   id: string;
@@ -27,6 +33,8 @@ export type CartItem = {
   imageAlt: string;
   size: string;
   quantity: number;
+  /** Set when Shopify reports this variant is gone or can't be bought. */
+  unavailable?: boolean;
 };
 
 export type CartContextValue = {
@@ -34,6 +42,8 @@ export type CartContextValue = {
   isOpen: boolean;
   totalItems: number;
   subtotal: number;
+  /** False until the saved bag's prices have been confirmed with Shopify. */
+  pricesConfirmed: boolean;
   shopifyCartId: string | null;
   checkoutUrl: string | null;
   addItem: (item: CartItem) => void;
@@ -81,15 +91,37 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [hydrated, setHydrated] = useState(false);
+  const [pricesConfirmed, setPricesConfirmed] = useState(false);
   const [shopifyCartId, setShopifyCartId] = useState<string | null>(null);
   const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null);
   const shopifyCartIdRef = useRef<string | null>(null);
   const shopifyLineIdsRef = useRef<Record<string, string>>({});
   const syncQueueRef = useRef<Promise<void>>(Promise.resolve());
 
+  // Saved prices may be stale: ask Shopify for each variant's current price.
+  // Until that succeeds the bag shows no price rather than an outdated one.
+  const refreshPrices = useCallback((ids: string[]) => {
+    const unique = [...new Set(ids)];
+    if (unique.length === 0) {
+      setPricesConfirmed(true);
+      return;
+    }
+    void shopifyClient
+      .request(GET_VARIANT_PRICES, { variables: { ids: unique } })
+      .then(({ data, errors }) => {
+        const nodes = (data as { nodes?: Array<LiveVariant | null> } | undefined)?.nodes;
+        if (errors || !Array.isArray(nodes)) throw new Error("Price refresh failed");
+        setItems((current) => applyLiveVariantPrices(current, nodes));
+        setPricesConfirmed(true);
+      })
+      .catch((err: unknown) => console.error("Shopify bag price refresh error:", err));
+  }, []);
+
   // Read persisted cart after hydration so SSR and client markup match.
   useEffect(() => {
-    setItems(readStoredCart());
+    const stored = readStoredCart();
+    setItems(stored);
+    refreshPrices(stored.map((it) => it.id));
     try {
       const storedCartId = window.localStorage.getItem(SHOPIFY_CART_KEY);
       const storedCheckoutUrl = getShopifyCheckoutUrl(
@@ -105,7 +137,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       /* storage unavailable — Shopify cart starts fresh */
     }
     setHydrated(true);
-  }, []);
+  }, [refreshPrices]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -256,6 +288,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const clearCart = useCallback(() => {
     setItems([]);
+    setPricesConfirmed(true);
     shopifyCartIdRef.current = null;
     shopifyLineIdsRef.current = {};
     setShopifyCartId(null);
@@ -274,12 +307,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<CartContextValue>(() => {
     const totalItems = items.reduce((sum, it) => sum + it.quantity, 0);
-    const subtotal = items.reduce((sum, it) => sum + it.price * it.quantity, 0);
+    const subtotal = cartSubtotal(items);
     return {
       items,
       isOpen,
       totalItems,
       subtotal,
+      pricesConfirmed,
       shopifyCartId,
       checkoutUrl,
       addItem,
@@ -293,6 +327,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [
     items,
     isOpen,
+    pricesConfirmed,
     shopifyCartId,
     checkoutUrl,
     addItem,
